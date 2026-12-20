@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>World of Workouts</title>
+<meta name="theme-color" content="#1d0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workouts">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/app.js"></script>
+</head><body>
+<div class="strip"></div>
+<header><div class="wrap"><div class="hero">
+  <svg class="crest" viewBox="0 0 96 112" aria-hidden="true">
+   <path d="M48 4 L90 16 V54 C90 82 70 100 48 108 C26 100 6 82 6 54 V16 Z" fill="#7a1d24" stroke="#f0b429" stroke-width="4"/>
+   <path d="M48 14 L80 23 V54 C80 76 65 90 48 97 Z" fill="#5e141a"/>
+   <circle cx="48" cy="44" r="9" fill="none" stroke="#f0b429" stroke-width="5"/>
+   <path d="M30 60 C30 50 66 50 66 60 L68 80 C68 86 28 86 28 80 Z" fill="#f0b429"/>
+   <rect x="36" y="64" width="24" height="5" rx="2" fill="#7a1d24"/>
+  </svg>
+  <div>
+   <div class="rank" id="rank">Desk-Bound Recruit</div>
+   <h1>Level <span id="lvl">1</span></h1>
+   <div class="xpbar" role="progressbar" aria-label="Experience to next level" aria-valuemin="0" id="xpbar"><i id="xpfill"></i></div>
+   <div class="xpt" id="xpt">0 / 100 XP</div>
+   <div class="stats">
+    <div><b id="stStreak">0</b><span>week raid streak</span></div>
+    <div><b id="stWeek">0/3</b><span>raids this week</span></div>
+    <div><b id="stAvg">–</b><span>7-day avg lb</span></div>
+   </div>
+  </div>
+</div></div></header>
+<div class="bar"><nav class="wrap" role="tablist">
+ <button role="tab" id="t-quests" aria-controls="v-quests" aria-selected="true" data-v="quests">Quests</button>
+ <button role="tab" id="t-progress" aria-controls="v-progress" aria-selected="false" data-v="progress">Progress</button>
+ <button role="tab" id="t-forge" aria-controls="v-forge" aria-selected="false" data-v="forge">Forge</button>
+ <button role="tab" id="t-book" aria-controls="v-book" aria-selected="false" data-v="book">Spellbook</button>
+</nav><i class="mini" id="mini"></i></div>
+<main class="wrap">
+ <p class="note" id="savenote" role="status"></p>
+ <section id="v-quests">
+  <div id="install"></div>
+  <div class="daybar">
+   <button class="ib" id="prev" aria-label="Previous day">‹</button>
+   <h2 id="dayname">Today</h2>
+   <button class="ib" id="todayBtn" hidden>Today</button>
+   <button class="ib" id="next" aria-label="Next day">›</button>
+  </div>
+  <div id="banner"></div>
+  <div class="buffs" id="buffs"></div>
+  <div class="quests" id="qlist"><div class="loading">Unrolling your quest log…</div></div>
+ </section>
+<section id="v-progress" hidden>
+  <div class="grid2">
+   <div class="card"><h3>Character sheet</h3><div class="big" id="sheet"></div></div>
+   <div class="card"><h3>Weight trend</h3><svg id="chart" role="img" aria-label="Daily weigh-ins with 7-day average"></svg><p class="note" style="margin:8px 0 0">Dots are daily weigh-ins; the gold line is the 7-day average.</p></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Streaks</h3><div class="scroll"><table class="wk" id="streaks"></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>Weigh-in history</h3><div class="scroll" style="max-height:340px;overflow-y:auto"><table class="wk" id="wlog"></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>Weekly ledger</h3><div class="scroll"><table class="wk" id="weeks"></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>Achievements</h3><div class="ach" id="ach"></div></div>
+ </section>
+<section id="v-forge" hidden>
+  <div class="fg">
+   <div class="card"><h3>Targets</h3><p class="note">New targets count from today. Days you've already played keep their old targets and XP.</p>
+    <div class="row2">
+     <label class="lab">Calories, low<input type="number" inputmode="numeric" id="f-kLo"></label>
+     <label class="lab">Calories, high<input type="number" inputmode="numeric" id="f-kHi"></label>
+     <label class="lab">Protein (g)<input type="number" inputmode="numeric" id="f-pro"></label>
+     <label class="lab">Daily steps<input type="number" inputmode="numeric" id="f-steps"></label>
+     <label class="lab">Raids per week<input type="number" inputmode="numeric" id="f-goal"></label>
+     <label class="lab">Goal weight (optional)<input type="text" id="f-goalW" autocomplete="off"></label>
+     <label class="lab">Program week 1 starts<input type="date" id="f-start"></label>
+     <label class="lab">Deload every N weeks<input type="number" inputmode="numeric" id="f-dl"></label>
+    </div></div>
+   <div class="card"><h3>Raid days</h3><p class="note">Raids rotate in order and carry over from week to week. On these days the next raid is a scheduled quest. On other days you get a make-up raid button until you reach your weekly goal. A new weekly goal starts next Monday.</p><div class="dows" id="f-days"></div></div>
+   <div class="card"><h3>Raids</h3><div id="f-raids"></div><button class="gb" id="addRaid">+ Add raid</button></div>
+   <div class="save"><button class="pb" id="fSave">Save changes</button><button class="pb alt" id="fReset">Discard</button><span class="note" style="margin:0" id="fMsg"></span></div>
+   <div class="card"><h3>Automatic backup</h3><div class="conn" id="ghBox"></div></div>
+   <div class="card"><h3>Steps from Home Assistant</h3><div class="conn" id="haBox"></div></div>
+   <div class="card"><h3>Backup file</h3><p class="note">Save a copy of everything, or bring one back. Importing replaces matching days and your settings, and keeps any other days.</p>
+    <div class="acts"><button class="pb" id="exp">Export backup</button><button class="pb alt" id="imp">Import backup</button><input type="file" id="impFile" accept=".json,application/json" hidden></div><p class="status" id="fileMsg" role="status"></p></div>
+  </div>
+ </section>
+<section id="v-book" hidden>
+  <div class="book">
+   <div class="card"><h3>The code of the realm</h3><ul>
+    <li><b>Raid after work.</b> Block the time after work as a meeting you can't move. Lunch is the backup on light days.</li>
+    <li><b>Raids run in order,</b> even across weeks. If a meeting takes your scheduled day, start the make-up raid on another day.</li>
+    <li><b>Never miss twice.</b> One skipped raid is life. Two in a row is how you fall off.</li>
+    <li><b>Minimum session:</b> if you'd otherwise skip, do the warm-up and the first lift. It counts for half XP and keeps your raid streak.</li>
+    <li><b>Lights out by 11:30</b> Sun–Thu. Fri and Sat are open.</li>
+    <li><b>Weights and reps go in Strong.</b> This log only tracks whether each exercise got done.</li>
+   </ul></div>
+   <div class="card"><h3>Streaks and buffs</h3><ul>
+    <li><b>Raid streak</b> is the one that matters. Hit your weekly raid goal and it grows by a week. One raid short and it holds. Fewer than that and it ends.</li>
+    <li><b>Buffs</b> track daily habits: Well Fed (full meal chain), Limber (home training) and Fleet of Foot (step target). One missed day is forgiven. Two in a row resets that buff.</li>
+    <li>Today only counts once it's done, so an unfinished day never breaks anything.</li></ul></div>
+   <div class="card"><h3>Rations</h3><div class="mac" id="bookMac"></div>
+    <ul><li>Have 2 default lunches and 4–5 dinners you repeat. Keep easy backups on hand: rotisserie chicken, Greek yogurt, frozen veg, shakes.</li>
+    <li>Weigh every morning and judge progress by the weekly average. Measure your waist on Sundays.</li>
+    <li>Target pace is about 1–1.5 lb a week<span id="bookGoal"></span>. Review it after 2–3 weeks of data.</li>
+    <li>Log alcohol when you drink.</li></ul></div>
+   <div class="card"><h3>Raids</h3><div id="raidref"></div>
+    <p style="margin-top:10px"><b>Progression:</b> once you hit the top of the rep range on every set, add 5 lb to upper-body lifts or 5–10 lb to lower-body lifts. <b>Deload weeks:</b> same weights, 2 sets per exercise.</p></div>
+   <div class="card"><h3>Handstand path</h3><ul>
+    <li>Use a reference point on the floor (a floor seam, a plate, your shoe) and creep your hands about an inch closer to the wall once 3×30s feels solid.</li>
+    <li>Do 2 wall walks in every warm-up to get used to being upside down.</li>
+    <li>Practice bailing out (turn into a cartwheel step) until it feels automatic.</li></ul></div>
+   <div class="card"><h3>Home practice, 10 minutes a day</h3><ul>
+    <li>Elevated pike hold: feet on the couch, hips high, 3×20–30s</li>
+    <li>Pike compression lifts 2×8–10</li>
+    <li>Deep squat hold with heels on a book, 2 min (ankles)</li>
+    <li>Hamstring stretch, 1–2 min</li>
+    <li>Floor L-sit attempts, 3×5–10s</li>
+    <li>Pistols down to the couch, 2×3–5 per leg</li></ul></div>
+  </div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>

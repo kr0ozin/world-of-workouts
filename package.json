@@ -1,0 +1,1 @@
+{ "name": "world-of-workouts", "private": true, "type": "module", "scripts": { "test": "node --test test/core.test.js", "stamp": "node tools/stamp.js", "serve": "node tools/serve.js" } }

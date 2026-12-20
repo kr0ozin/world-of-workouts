@@ -1,0 +1,6 @@
+node_modules/
+.claude/
+# Personal planning notes and exported data stay off the public repo.
+SPEC.md
+quest-log-prototype.html
+world-of-workouts-*.json
