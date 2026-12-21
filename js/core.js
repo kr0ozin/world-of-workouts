@@ -113,6 +113,15 @@ export const LIMITS = { weight: [50, 800], protein: [0, 1000], kcal: [0, 20000],
 const entered = v => v > 0 ? 1 : 0;
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
+// Home training is for days without the gym: expected on weekdays without a raid, a bonus on weekends,
+// and left off raid days (scheduled, or any day a raid gets done) unless it was already ticked.
+export function skillDay(k) {
+  const d = parse(k), x = get(k), dow = d.getDay();
+  const gym = S.cfg.days.includes(dow) || woDone(x);
+  if (gym && !(x.q && x.q.skill)) return null;
+  return dow === 0 || dow === 6 ? 'bonus' : 'due';
+}
+
 export function quests(d) {
   const dow = d.getDay(), k = key(d), x = get(k), t = targets(k), L = [];
   L.push({ id: 'weigh', t: 'Weigh-in at dawn', d: 'First thing in the morning, after the bathroom, before food.', xp: 20, num: { k: 'weight', lab: 'lb', step: '0.1', score: entered } });
@@ -125,7 +134,8 @@ export function quests(d) {
   L.push({ id: 'protein', t: 'Feast of ' + t.pro + ' g protein', d: "Enter your day's total. XP scales with how close you get.", xp: 30, num: { k: 'protein', lab: 'g', step: '1', score: v => ratio(v, t.pro) }, fb: v => v >= t.pro ? 'Target reached' : fmt(t.pro - v) + ' g to go' });
   L.push({ id: 'kcal', t: 'Hold the line: ' + fmt(t.kLo) + '–' + fmt(t.kHi) + ' kcal', d: "Enter your day's total. Full XP inside the range; it fades the further outside you land.", xp: 30, num: { k: 'kcal', lab: 'kcal', step: '1', score: v => kcalScore(v, t) }, fb: v => v < t.kLo ? fmt(t.kLo - v) + ' under' : v > t.kHi ? fmt(v - t.kHi) + ' over' : 'In range' });
   L.push({ id: 'steps', t: 'Wander ' + fmt(t.steps) + ' steps', d: 'Walking calls between meetings add up fast.', xp: 30, num: { k: 'steps', lab: 'steps', step: '1', score: v => ratio(v, t.steps) }, fb: v => v >= t.steps ? 'Target reached' : fmt(t.steps - v) + ' to go' });
-  L.push({ id: 'skill', t: 'Home training, 10 min', d: 'Elevated pike hold 3×20–30s · pike compression lifts 2×8–10 · deep squat with heels on a book 2 min · hamstring stretch · floor L-sit attempts · couch pistols.', xp: 25 });
+  const sk = skillDay(k);
+  if (sk) L.push({ id: 'skill', t: 'Home training, 10 min', d: (sk === 'bonus' ? 'Optional on weekends. ' : '') + 'Elevated pike hold 3×20–30s · pike compression lifts 2×8–10 · deep squat with heels on a book 2 min · hamstring stretch · floor L-sit attempts · couch pistols.', xp: sk === 'bonus' ? 25 : 15, tag: sk === 'bonus' ? 'Bonus' : '' });
   if (dow === 6) L.push({ id: 'bonus', t: 'Bonus: HIIT or long walk', d: 'Optional. A full EMOM or bike 30/30 session, or a 45-minute walk.', xp: 40, tag: 'Bonus' });
   if (dow === 0) L.push({ id: 'reckon', t: 'Weekly reckoning', d: "Measure your waist at the navel, relaxed, then check this week's average in Progress.", xp: 40, num: { k: 'waist', lab: 'in waist', step: '0.1', score: entered } });
   if (dow <= 4) L.push({ id: 'sleep', t: 'Lights out by 11:30', d: 'Wrap up the evening and be in bed by 11:30 tonight.', xp: 20 });
@@ -156,17 +166,18 @@ export const rankOf = L => RANKS.filter(r => L >= r[0]).pop()[1];
 export const stepsHit = k => +get(k).steps >= targets(k).steps;
 export const BUFFS = [
   { id: 'fed', n: 'Well Fed', what: 'full meal chain', done: k => chainDone(get(k)) },
-  { id: 'limber', n: 'Limber', what: 'home training', done: k => !!(get(k).q && get(k).q.skill) },
+  { id: 'limber', n: 'Limber', what: 'home training on rest days', done: k => !!(get(k).q && get(k).q.skill), due: k => skillDay(k) === 'due' },
   { id: 'fleet', n: 'Fleet of Foot', what: 'step target', done: stepsHit }
 ];
 // Daily habits: one missed day is forgiven, two in a row resets the count. Today never counts as missed.
-export function dailyStreak(done) {
+// Days that aren't due (like weekend bonus days) add to a streak when done and are skipped otherwise.
+export function dailyStreak(done, due = () => true) {
   const ks = pastKeys(), t = today(), out = { run: 0, best: 0, today: done(key(t)), risk: false };
   if (!ks.length) return out;
   let miss = 0;
   for (let d = parse(ks[0]); d <= t; d = addD(d, 1)) {
     if (done(key(d))) { out.run++; miss = 0; out.best = Math.max(out.best, out.run); }
-    else if (d < t && ++miss >= 2) out.run = 0;
+    else if (d < t && due(key(d)) && ++miss >= 2) out.run = 0;
   }
   out.risk = out.run > 0 && miss === 1;
   return out;
@@ -211,7 +222,7 @@ export function totals() {
   }
   for (const m of weeks) if (raidsInWeek(parse(m)) >= weekGoal(parse(m))) T.fullWeeks++;
   T.raid = raidStreak();
-  T.buffs = BUFFS.map(b => ({ ...b, ...dailyStreak(b.done) }));
+  T.buffs = BUFFS.map(b => ({ ...b, ...dailyStreak(b.done, b.due) }));
   return T;
 }
 export function achievements(T) {

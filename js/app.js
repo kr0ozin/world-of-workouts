@@ -102,7 +102,7 @@ function renderQuests(T) {
   b += future ? ' This is a preview. You can complete these quests when the day comes.' : ` XP this day: <b>${C.dayXP(k)}</b>`;
   $('#banner').innerHTML = `<div class="banner">${b}</div>`;
   $('#buffs').hidden = diff !== 0;
-  $('#buffs').innerHTML = T.buffs.map(f => `<div class="buff ${f.today ? 'on' : f.risk ? 'risk' : ''}"><b>${f.n}</b>${plural(f.run, 'day')}${f.risk ? '<br>Do it today to keep it' : ''}</div>`).join('');
+  $('#buffs').innerHTML = T.buffs.map(f => `<div class="buff ${f.today ? 'on' : f.risk ? 'risk' : ''}"><b>${f.n}</b>${plural(f.run, 'day')}${f.risk && (!f.due || f.due(key(today()))) ? '<br>Do it today to keep it' : ''}</div>`).join('');
   paint(C.quests(d).map(qq => [qq.id, qq.id === 'mk' ? cardMakeup(qq) : qq.id === 'wo' ? cardRaid(qq, x, d) : qq.id === 'chain' ? cardChain(x) : qq.num ? cardNum(qq, x) : cardTap(qq, x)]), k);
   $('#qlist').inert = future; $('#qlist').classList.toggle('qlist-locked', future);
 }

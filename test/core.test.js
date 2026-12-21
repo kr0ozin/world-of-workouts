@@ -12,10 +12,10 @@ test('spec example: weight + 120 g protein + breakfast = 50 XP', () => {
   S.days['2026-12-15'] = { weight: 195, protein: 120, q: { m_b: true } };
   assert.equal(C.dayXP('2026-12-15'), 50);
 });
-test('a perfect week is 1845 XP', () => {
-  for (let i = 0; i < 7; i++) { const d = addD(parse('2026-12-14'), i); S.days[key(d)] = { weight: 195, protein: 180, kcal: 2050, steps: 7000, waist: 38, q: { ...full, skill: true, sleep: true, bonus: true } }; }
+test('a perfect week is 1750 XP', () => {
+  for (let i = 0; i < 7; i++) { const d = addD(parse('2026-12-14'), i); S.days[key(d)] = { weight: 195, protein: 180, kcal: 2050, steps: 7000, waist: 38, q: { ...full, skill: ![1, 3, 5].includes(d.getDay()), sleep: true, bonus: true } }; }
   for (const k of ['2026-12-14', '2026-12-16', '2026-12-18']) raid(k);
-  assert.equal(C.totals().xp, 1845);
+  assert.equal(C.totals().xp, 1750);
 });
 test('quests by weekday', () => {
   const ids = k => C.quests(parse(k)).map(q => q.id);
@@ -93,6 +93,21 @@ test('daily streak forgives one miss, not two', () => {
   at('2026-12-18'); assert.equal(C.dailyStreak(f).risk, false);
   at('2026-12-19'); assert.deepEqual([C.dailyStreak(f).run, C.dailyStreak(f).risk], [3, true]);
   at('2026-12-20'); assert.equal(C.dailyStreak(f).run, 0);
+});
+test('home training: hidden on raid days, 15 XP on rest weekdays, 25 bonus on weekends', () => {
+  const sk = k => C.quests(parse(k)).find(q => q.id === 'skill');
+  assert.equal(sk('2026-12-21'), undefined);                  // Monday, scheduled raid
+  assert.equal(sk('2026-12-22').xp, 15);                      // Tuesday
+  assert.deepEqual([sk('2026-12-26').xp, sk('2026-12-26').tag], [25, 'Bonus']);
+  raid('2026-12-22'); assert.equal(sk('2026-12-22'), undefined);   // make-up raid day
+  S.days['2026-12-24'] = { q: { skill: true, wo: true }, wl: 'B' }; assert.equal(sk('2026-12-24').xp, 15);   // already ticked stays
+});
+test('Limber streak: weekends are bonus, raid days skipped', () => {
+  const T = () => C.totals().buffs.find(b => b.id === 'limber');
+  for (const k of ['2026-12-15', '2026-12-17', '2026-12-19']) S.days[k] = { q: { skill: true } };
+  at('2026-12-21'); assert.equal(T().run, 3);           // Sun not done, Mon is a raid day: nothing missed
+  at('2026-12-24'); assert.deepEqual([T().run, T().risk], [3, true]);   // Tue missed once: held
+  at('2026-12-25'); assert.equal(T().run, 0);           // Tue and Thu missed: reset
 });
 test('weight achievements are kept after regaining', () => {
   for (let i = 0; i < 30; i++) S.days[key(addD(parse('2026-12-14'), i))] = { weight: i < 7 ? 195 : i < 20 ? 189 : 196, q: {} };
