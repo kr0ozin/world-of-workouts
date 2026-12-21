@@ -14,8 +14,6 @@ export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep
 export const uid = () => Math.random().toString(36).slice(2, 8);
 export const clone = o => JSON.parse(JSON.stringify(o));
 
-const WARM = { id: 'wu', n: 'Warm-up', s: 'Ankle mobility + 2 wall walks' };
-const HAND = { id: 'hs', n: 'Chest-to-wall handstand hold', s: '4×20–30s' };
 export const TARGET_KEYS = ['kLo', 'kHi', 'pro', 'steps', 'goal'];
 export const BASE_TARGETS = { kLo: 2000, kHi: 2100, pro: 180, steps: 7000, goal: 3 };
 
@@ -24,20 +22,9 @@ export const DEFAULT = {
   // Dated targets. The entry in force on a day scores that day, so changing a goal never rewrites the past.
   th: [{ from: '2026-12-14', ...BASE_TARGETS }],
   raids: [
-    { id: 'A', name: 'Raid A · The Iron Vault', ex: [WARM, HAND,
-      { id: 'sq', n: 'Back squat', s: '3×8' },
-      { id: 'bp', n: 'Bench press', s: '3×6–8' },
-      { id: 'row', n: 'Chest-supported row + hanging knee raises', s: 'Superset 3×8–10 / 3×8–12' }] },
-    { id: 'B', name: 'Raid B · The Pull-up Spire', ex: [WARM, HAND,
-      { id: 'rdl', n: 'Romanian deadlift', s: '3×8' },
-      { id: 'pu', n: 'Pull-ups', s: '4×4–6' },
-      { id: 'ohp', n: 'DB overhead press + dips', s: 'Superset 3×8–10 / 3×(max−1)' },
-      { id: 'ls', n: 'Tuck L-sit on dip bars', s: '3×10–20s' }] },
-    { id: 'C', name: 'Raid C · The Single-Leg Gauntlet', ex: [WARM, HAND,
-      { id: 'bss', n: 'Bulgarian split squat + box pistol', s: 'Superset 3×8/leg / 3×4–6/leg' },
-      { id: 'pk', n: 'Pike push-ups', s: '3×6–10' },
-      { id: 'fp', n: 'Face pulls', s: '2×15' },
-      { id: 'fin', n: '10-min finisher', s: 'Alternate weeks: EMOM (row cals / KB swings) or bike 30/30 ×10' }] }
+    { id: 'A', name: 'Raid A · The Iron Vault', note: 'Handstand hold · back squat · bench press · chest-supported row + hanging knee raises' },
+    { id: 'B', name: 'Raid B · The Pull-up Spire', note: 'Handstand hold · Romanian deadlift · pull-ups · DB overhead press + dips · tuck L-sit' },
+    { id: 'C', name: 'Raid C · The Single-Leg Gauntlet', note: 'Handstand hold · Bulgarian split squat + box pistol · pike push-ups · face pulls · 10-min finisher' }
   ]
 };
 
@@ -98,7 +85,7 @@ export function raidFor(d) {
 }
 
 // ---------- raid edits (each changes the day record x) ----------
-const anyTick = x => !!x.ex && Object.values(x.ex).some(Boolean);
+// Lifts are logged in Strong, so a raid is just done, done as a minimum session, or not done.
 function pin(x, R) {
   if (!x.wl || !x.r) x.r = clone(R);
   x.wl = R.id;
@@ -106,23 +93,11 @@ function pin(x, R) {
   if (i >= 0) x.wi = i;
 }
 function unpin(x) { delete x.wl; delete x.wi; delete x.r; }
-export function tickExercise(x, R, id, on) {
-  x.ex = x.ex || {};
-  x.ex[id] = on;
-  if (R.ex.every(o => x.ex[o.id])) { x.q.wo = true; x.min = false; }   // finishing everything earns full XP
-  else if (!on && !x.min) x.q.wo = false;
-  if (x.q.wo || anyTick(x)) pin(x, R); else unpin(x);
-}
-export function toggleRaid(x, R) {
-  x.q.wo = !x.q.wo;
-  if (!x.q.wo) x.min = false;
-  if (x.q.wo || anyTick(x)) pin(x, R); else unpin(x);
-}
-export function toggleMin(x, R) {
-  x.min = !x.min;
-  x.q.wo = x.min || R.ex.every(o => x.ex && x.ex[o.id]);
-  if (x.q.wo || anyTick(x)) pin(x, R); else unpin(x);
-}
+function settle(x, R) { if (x.q.wo) pin(x, R); else { x.min = false; unpin(x); } }
+// The seal: not done -> full raid; done (full or minimum) -> not done.
+export function toggleRaid(x, R) { x.q.wo = !x.q.wo; x.min = false; settle(x, R); }
+// Minimum session: on gives half XP; off again means not done.
+export function toggleMin(x, R) { x.min = !x.min; x.q.wo = x.min; settle(x, R); }
 export function cancelRaid(x) { delete x.mk; delete x.ex; unpin(x); x.min = false; x.q.wo = false; }
 
 // ---------- quests and XP ----------
@@ -144,7 +119,7 @@ export function quests(d) {
   const r = raidFor(d);
   if (r) {
     const sched = S.cfg.days.includes(dow);
-    L.push(sched || x.mk || woDone(x) || anyTick(x) ? { id: 'wo', raid: r, sched, xp: 100 } : { id: 'mk', raid: r });
+    L.push(sched || x.mk || woDone(x) ? { id: 'wo', raid: r, sched, xp: 100 } : { id: 'mk', raid: r });
   }
   L.push({ id: 'chain', xp: 60 });
   L.push({ id: 'protein', t: 'Feast of ' + t.pro + ' g protein', d: "Enter your day's total. XP scales with how close you get.", xp: 30, num: { k: 'protein', lab: 'g', step: '1', score: v => ratio(v, t.pro) }, fb: v => v >= t.pro ? 'Target reached' : fmt(t.pro - v) + ' g to go' });
@@ -162,7 +137,11 @@ export function earned(qq, x) {
   if (qq.id === 'mk') return 0;
   if (qq.id === 'wo') return woDone(x) ? (x.min ? 50 : 100) : 0;
   if (qq.id === 'chain') return MEALS.filter(([m]) => q[m]).length * 10 + (chainDone(x) ? 20 : 0);
-  if (qq.num) return Math.round(qq.xp * qq.num.score(+x[qq.num.k]));
+  if (qq.num) {
+    // Full XP only for actually hitting the target: a near miss never rounds up to it.
+    const s = qq.num.score(+x[qq.num.k]);
+    return s >= 1 ? qq.xp : Math.min(qq.xp - 1, Math.round(qq.xp * s));
+  }
   return q[qq.id] ? qq.xp : 0;
 }
 export const dayXP = k => { const x = get(k); return S.days[k] ? quests(parse(k)).reduce((s, qq) => s + earned(qq, x), 0) : 0; };
@@ -217,7 +196,8 @@ export function totals() {
   for (const k of pastKeys()) {
     const x = S.days[k];
     T.xp += dayXP(k);
-    if (woDone(x)) { T.wo++; if (x.min) T.mins++; weeks.add(key(monday(parse(k)))); if (x.ex && x.ex.hs) T.hs++; }
+    if (woDone(x)) { T.wo++; if (x.min) T.mins++; weeks.add(key(monday(parse(k)))); }
+    if (x.q && x.q.skill) T.hs++;
     if (chainDone(x)) T.meals++;
     if (+x.protein >= targets(k).pro) T.proDays++;
     if (+x.steps > T.maxSteps) T.maxSteps = +x.steps;
@@ -249,7 +229,7 @@ export function achievements(T) {
     ['The chronicler', 'Complete the meal chain on 14 days', T.meals >= 14],
     ['Protein knight', 'Hit your protein target on 10 days', T.proDays >= 10],
     ['Far wanderer', '10,000 steps in one day', T.maxSteps >= 10000],
-    ['Upside-down apprentice', 'Handstand practice in 10 raids', T.hs >= 10],
+    ['Upside-down apprentice', 'Home training on 25 days', T.hs >= 25],
     ['Five pounds lighter', '7-day average 5 lb under your first week', T.lost >= 5],
     ['Ten pounds lighter', '7-day average 10 lb under your first week', T.lost >= 10],
     ['Fifteen pounds lighter', 'Real "best shape" territory', T.lost >= 15]
@@ -260,8 +240,11 @@ export function achievements(T) {
 const isKey = k => /^\d{4}-\d\d-\d\d$/.test(k) && key(parse(k)) === k;
 const str = (v, n = 200) => String(v ?? '').slice(0, n);
 const bools = o => { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 100)) r[str(k, 40)] = !!o[k]; return r; };
-const cleanRaid = r => r && typeof r === 'object' && Array.isArray(r.ex)
-  ? { id: str(r.id, 40) || uid(), name: str(r.name) || 'Unnamed raid', ex: r.ex.filter(o => o && typeof o === 'object').map(o => ({ id: str(o.id, 40) || uid(), n: str(o.n), s: str(o.s) })) } : null;
+// Older raids listed exercises; their names become the note.
+const cleanRaid = r => r && typeof r === 'object' ? {
+  id: str(r.id, 40) || uid(), name: str(r.name) || 'Unnamed raid',
+  note: str(r.note ?? (Array.isArray(r.ex) ? r.ex.filter(o => o && o.id !== 'wu' && o.n).map(o => str(o.n)).join(' · ') : ''), 300)
+} : null;
 
 export function cleanDay(k, o) {
   if (!isKey(k) || !o || typeof o !== 'object') return null;

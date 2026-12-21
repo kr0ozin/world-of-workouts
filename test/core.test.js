@@ -54,17 +54,28 @@ test('week numbers survive daylight saving', () => {
   for (let w = 1; w <= 60; w++) for (const o of [0, 6]) assert.equal(C.week(addD(parse('2026-12-14'), (w - 1) * 7 + o)), w);
   assert.ok(C.isDeload(C.week(parse('2027-04-12'))));
 });
-test('minimum session upgrades to full XP when everything is ticked', () => {
+test('raid is one tap: full, minimum, undo', () => {
   const R = S.cfg.raids[0], x = { q: {} }, wo = { id: 'wo' };
+  C.toggleRaid(x, R); assert.equal(C.earned(wo, x), 100); assert.equal(x.wl, 'A');
   C.toggleMin(x, R); assert.equal(C.earned(wo, x), 50);
-  R.ex.forEach(o => C.tickExercise(x, R, o.id, true)); assert.equal(C.earned(wo, x), 100);
-  C.tickExercise(x, R, 'wu', false); assert.equal(C.earned(wo, x), 0);
+  C.toggleRaid(x, R); assert.equal(C.earned(wo, x), 0); assert.ok(!x.wl && !x.min);
+  C.toggleMin(x, R); assert.equal(C.earned(wo, x), 50);
+  C.toggleMin(x, R); assert.equal(C.earned(wo, x), 0);
+  C.toggleRaid(x, R); C.cancelRaid(x); assert.ok(!x.q.wo && !x.wl && !x.r);
 });
-test('ticking an exercise after sealing the raid keeps it complete', () => {
-  const R = S.cfg.raids[0], x = { q: {} };
-  C.toggleRaid(x, R); C.tickExercise(x, R, 'wu', true);
-  assert.ok(x.q.wo);
-  C.cancelRaid(x); assert.ok(!x.q.wo && !x.wl && !x.r);
+test('near misses never round up to full XP', () => {
+  S.cfg = C.withTargets(S.cfg, { ...C.BASE_TARGETS, kLo: 1950, kHi: 2050 }, '2026-12-14');
+  const xp = (f, v) => { const k = '2026-12-15'; S.days[k] = { [f]: v, q: {} }; return C.earned(C.quests(parse(k)).find(q => q.id === f), S.days[k]); };
+  assert.deepEqual([1949, 1950, 1977, 2050, 2051].map(v => xp('kcal', v)), [29, 30, 30, 30, 29]);
+  assert.deepEqual([179, 180].map(v => xp('protein', v)), [29, 30]);
+  assert.deepEqual([6990, 7000].map(v => xp('steps', v)), [29, 30]);
+});
+test('saved raids with exercise lists become name + note, and old ticks keep their XP', () => {
+  const c = C.cleanCfg({ ...S.cfg, raids: [{ id: 'A', name: 'Raid A', ex: [{ id: 'wu', n: 'Warm-up' }, { id: 'sq', n: 'Back squat', s: '3×8' }, { id: 'bp', n: 'Bench press' }] }] });
+  assert.deepEqual(c.raids, [{ id: 'A', name: 'Raid A', note: 'Back squat · Bench press' }]);
+  S.days['2026-12-14'] = C.cleanDay('2026-12-14', { q: { wo: true }, ex: { wu: true, sq: true }, wl: 'A', r: { id: 'A', name: 'Raid A', ex: [] } });
+  assert.equal(C.dayXP('2026-12-14'), 100);
+  assert.equal(C.raidFor(parse('2026-12-14')).note, '');
 });
 test('raid streak: 3 adds, 2 holds, 1 breaks, current week is never a miss', () => {
   const w = (m, n) => [0, 2, 4].slice(0, n).forEach(o => raid(key(addD(parse(m), o))));

@@ -60,12 +60,12 @@ function cardChain(x) {
   <li><label style="cursor:default"><span>${f ? '✓' : '🔒'}</span><span class="${f ? 'on' : ''}">Chain complete<small>Every meal logged today</small></span><span class="sx">+20</span></label></li></ul></div>`;
 }
 function cardRaid(qq, x, d) {
-  const R = qq.raid, e = x.ex || {}, done = C.woDone(x), all = R.ex.every(o => e[o.id]);
-  return `<div class="q ${done ? 'done' : ''}"><button class="seal" data-wo="toggle" aria-label="Mark raid complete" aria-pressed="${done}">${done ? '✓' : '!'}</button>
-  <div class="qt">${esc(R.name)} <span class="tag ${qq.sched ? '' : 'alt'}">${qq.sched ? 'Scheduled' : 'Make-up'}</span></div><div class="xp">+${x.min ? 50 : 100} XP</div>
-  <div class="qd">About 45 min. Log weights and reps in Strong; tick each exercise here.${isDeload(week(d)) ? ' Deload week: 2 sets each.' : ''}</div>
-  <ul class="obj">${R.ex.map(o => `<li><label><input type="checkbox" data-ex="${esc(o.id)}" ${e[o.id] ? 'checked' : ''}><span class="${e[o.id] ? 'on' : ''}">${esc(o.n)}<small>${esc(o.s)}</small></span><span></span></label></li>`).join('')}</ul>
-  <div class="acts">${done && all ? '' : `<button class="pb alt" data-wo="min" aria-pressed="${!!x.min}">Minimum session (half XP)</button>`}${!qq.sched && !done ? '<button class="pb alt" data-wo="cancel">Not today</button>' : ''}</div></div>`;
+  const R = qq.raid, done = C.woDone(x);
+  const what = done ? (x.min ? 'Minimum session done. Tap the seal to undo.' : 'Raid cleared. Tap the seal to undo.') : 'About 45 min. Log weights and reps in Strong.';
+  return `<div class="q ${done ? 'done' : ''}"><button class="seal" data-wo="toggle" aria-label="Raid complete" aria-pressed="${done}">${done ? '✓' : '!'}</button>
+  <div class="qt">${esc(R.name)} <span class="tag ${qq.sched ? '' : 'alt'}">${qq.sched ? 'Scheduled' : 'Make-up'}</span></div><div class="xp">${done ? (x.min ? 50 : 100) + '/100' : '+100'} XP</div>
+  <div class="qd">${R.note ? `<b class="rnote">${esc(R.note)}</b>` : ''}${what}${isDeload(week(d)) ? ' Deload week: 2 sets each.' : ''}</div>
+  <div class="acts">${done ? '' : '<button class="pb" data-wo="toggle">Raid complete</button>'}<button class="pb alt" data-wo="min" aria-pressed="${!!x.min}">Minimum session (half XP)</button>${!qq.sched && !done ? '<button class="pb alt" data-wo="cancel">Not today</button>' : ''}</div></div>`;
 }
 function cardTap(qq, x) {
   const f = C.earned(qq, x) > 0;
@@ -77,7 +77,7 @@ const cardMakeup = qq => `<div class="mk"><span>No raid scheduled today. Behind 
 
 // Only cards that changed are replaced, so the field you just tapped keeps the keyboard open.
 let shown = new Map(), shownDay = '';
-const handle = el => { for (const a of ['data-f', 'data-q', 'data-ex', 'data-wo']) if (el.hasAttribute(a)) return `[${a}="${CSS.escape(el.getAttribute(a))}"]`; return null; };
+const handle = el => { for (const a of ['data-f', 'data-q', 'data-wo']) if (el.hasAttribute(a)) return `[${a}="${CSS.escape(el.getAttribute(a))}"]`; return null; };
 function paint(cards, day) {
   const list = $('#qlist'), same = day === shownDay && cards.length === shown.size && cards.every(([id]) => shown.has(id));
   if (!same) {
@@ -154,7 +154,7 @@ function renderBook() {
   const t = targets(key(today()));
   $('#bookMac').innerHTML = [[fmt(t.kLo) + '–' + fmt(t.kHi), 'kcal / day'], [t.pro + ' g', 'protein'], ['60–70 g', 'fat'], ['30 g+', 'fiber'], [fmt(t.steps), 'steps / day']].map(([a, b]) => `<div><b>${esc(a)}</b>${esc(b)}</div>`).join('');
   $('#bookGoal').textContent = S.cfg.goalW ? ' toward ' + S.cfg.goalW : '';
-  $('#raidref').innerHTML = S.cfg.raids.map(R => `<p><b>${esc(R.name)}</b>: ${R.ex.map(e => esc(e.n) + ' ' + esc(e.s)).join(' · ')}</p>`).join('') + '<p>Raid days: ' + ([1, 2, 3, 4, 5, 6, 0].filter(i => S.cfg.days.includes(i)).map(i => DOW[i].slice(0, 3)).join(', ') || 'none set') + '.</p>';
+  $('#raidref').innerHTML = S.cfg.raids.map(R => `<p><b>${esc(R.name)}</b>${R.note ? ': ' + esc(R.note) : ''}</p>`).join('') + '<p>Raid days: ' + ([1, 2, 3, 4, 5, 6, 0].filter(i => S.cfg.days.includes(i)).map(i => DOW[i].slice(0, 3)).join(', ') || 'none set') + '.</p>';
 }
 
 // ---------- forge ----------
@@ -168,8 +168,7 @@ function renderForge() {
   $('#f-raids').innerHTML = draft.raids.map((R, ri) => `<div class="raid">
   <div class="rh"><b>${ri + 1}</b><input class="rn" data-rn="${ri}" value="${esc(R.name)}" aria-label="Raid name">
    <button class="sb" data-rmv="${ri}:-1" aria-label="Move raid up">↑</button><button class="sb" data-rmv="${ri}:1" aria-label="Move raid down">↓</button><button class="sb" data-rdel="${ri}" aria-label="Delete raid">✕</button></div>
-  ${R.ex.map((o, ei) => `<div class="ex"><input data-en="${ri}:${ei}" value="${esc(o.n)}" placeholder="Exercise" aria-label="Exercise name"><input data-es="${ri}:${ei}" value="${esc(o.s)}" placeholder="Sets × reps" aria-label="Sets and reps"><div class="sm"><button class="sb" data-emv="${ri}:${ei}:-1" aria-label="Move up">↑</button><button class="sb" data-emv="${ri}:${ei}:1" aria-label="Move down">↓</button><button class="sb" data-edel="${ri}:${ei}" aria-label="Remove exercise">✕</button></div></div>`).join('')}
-  <button class="gb" data-eadd="${ri}">+ Add exercise</button></div>`).join('') || '<p class="note">No raids. Add one below.</p>';
+  <input class="rn" data-rnote="${ri}" value="${esc(R.note)}" placeholder="Note, e.g. squat · bench · rows" aria-label="Raid note"></div>`).join('') || '<p class="note">No raids. Add one below.</p>';
 }
 function readForge() {
   if (!draft) return;
@@ -178,25 +177,20 @@ function readForge() {
   draft.deload = Math.max(0, Math.round(+$('#f-dl').value) || 0);
   if ($('#f-start').value) draft.start = $('#f-start').value;
   draft.goalW = $('#f-goalW').value.trim();
-  const at = s => s.split(':').map(Number);
   document.querySelectorAll('[data-rn]').forEach(i => { draft.raids[+i.dataset.rn].name = i.value.trim() || 'Unnamed raid'; });
-  document.querySelectorAll('[data-en]').forEach(i => { const [r, e] = at(i.dataset.en); draft.raids[r].ex[e].n = i.value.trim(); });
-  document.querySelectorAll('[data-es]').forEach(i => { const [r, e] = at(i.dataset.es); draft.raids[r].ex[e].s = i.value.trim(); });
+  document.querySelectorAll('[data-rnote]').forEach(i => { draft.raids[+i.dataset.rnote].note = i.value.trim(); });
 }
 const mv = (a, i, dir) => { const j = i + dir; if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; };
 $('#v-forge').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !draft) return;
   const ds = b.dataset;
-  if (!(ds.dow != null || ds.rmv || ds.rdel != null || ds.emv || ds.edel || ds.eadd != null || b.id === 'addRaid')) return;
+  if (!(ds.dow != null || ds.rmv || ds.rdel != null || b.id === 'addRaid')) return;
   readForge();
   const at = s => s.split(':').map(Number);
   if (ds.dow != null) { const i = +ds.dow; draft.days = draft.days.includes(i) ? draft.days.filter(x => x !== i) : draft.days.concat(i); }
   else if (ds.rmv) { const [r, d] = at(ds.rmv); mv(draft.raids, r, d); }
   else if (ds.rdel != null) draft.raids.splice(+ds.rdel, 1);
-  else if (ds.emv) { const [r, i, d] = at(ds.emv); mv(draft.raids[r].ex, i, d); }
-  else if (ds.edel) { const [r, i] = at(ds.edel); draft.raids[r].ex.splice(i, 1); }
-  else if (ds.eadd != null) draft.raids[+ds.eadd].ex.push({ id: C.uid(), n: '', s: '' });
-  else draft.raids.push({ id: C.uid(), name: 'Raid ' + String.fromCharCode(65 + draft.raids.length % 26), ex: [{ id: 'wu', n: 'Warm-up', s: 'Ankle mobility + 2 wall walks' }] });
+  else draft.raids.push({ id: C.uid(), name: 'Raid ' + String.fromCharCode(65 + draft.raids.length % 26), note: '' });
   forgeMsg('Unsaved changes'); renderForge();
 });
 $('#v-forge').addEventListener('input', e => { if (!e.target.closest('.conn')) forgeMsg('Unsaved changes'); });
@@ -204,8 +198,6 @@ $('#fSave').onclick = async () => {
   if (!ready) return;
   readForge();
   if (draft.kHi < draft.kLo) { forgeMsg('Calories, high must be at least calories, low.'); return; }
-  draft.raids.forEach(R => { R.ex = R.ex.filter(o => o.n); });
-  if (draft.raids.some(R => !R.ex.length)) { forgeMsg('Every raid needs at least one exercise.'); renderForge(); return; }
   const { start, deload, days, goalW, raids, th } = draft, t = {};
   for (const f of TARGET_KEYS) t[f] = draft[f];
   S.cfg = { ...C.withTargets({ start, deload, days, goalW, raids, th }, t, key(today())), u: Date.now() };
@@ -375,9 +367,8 @@ $('#qlist').addEventListener('click', e => {
   else if (wo) { const R = C.raidFor(cur); if (R) edit(x => (wo === 'min' ? C.toggleMin : C.toggleRaid)(x, R)); }
 });
 $('#qlist').addEventListener('change', e => {
-  const t = e.target, { q, ex, f } = t.dataset;
+  const t = e.target, { q, f } = t.dataset;
   if (q) edit(x => { x.q[q] = t.checked; });
-  else if (ex) { const R = C.raidFor(cur); if (R) edit(x => C.tickExercise(x, R, ex, t.checked)); }
   else if (f) {
     const v = t.value === '' ? null : Math.round(+t.value * 10) / 10, [lo, hi] = C.LIMITS[f];
     if (v != null && !(v >= lo && v <= hi)) { t.value = get(key(cur))[f] ?? ''; toast(`Enter a number from ${fmt(lo)} to ${fmt(hi)}.`); return; }

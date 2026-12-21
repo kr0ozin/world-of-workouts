@@ -1,5 +1,5 @@
 // Caches the whole app so it opens offline. VERSION is a hash of the files: run `npm run stamp` before every deploy.
-const VERSION = '3048c355af';
+const VERSION = '4b6d3f373f';
 const PREFIX = 'world-of-workouts-', CACHE = PREFIX + VERSION;
 const FILES = ['./', 'app.css', 'js/app.js', 'js/core.js', 'js/net.js', 'js/store.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
